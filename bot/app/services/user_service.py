@@ -1,0 +1,26 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.user import User
+from app.services.init_data import TelegramWebAppUser
+
+
+async def get_or_create_user(session: AsyncSession, tg_user: TelegramWebAppUser) -> User:
+    result = await session.execute(
+        select(User).where(User.telegram_id == tg_user.id)
+    )
+    user = result.scalar_one_or_none()
+
+    if user is None:
+        user = User(
+            telegram_id=tg_user.id,
+            username=tg_user.username,
+            first_name=tg_user.first_name,
+        )
+        session.add(user)
+        await session.flush()
+    else:
+        user.username = tg_user.username
+        user.first_name = tg_user.first_name
+
+    return user
